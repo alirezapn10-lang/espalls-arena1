@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Espalls Admin</title>
+<style>
+:root{--bg:#0a0b1c;--card:#14173a;--card2:#1b1f48;--line:rgba(110,160,255,.22);--ink:#fff;--mut:#9da6d0;--blue:#27b4ff;--ok:#2ee878;--bad:#ff5a5f;--warn:#ffb830}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:12px 12px 40px;max-width:820px;margin:0 auto}
+h1{font-size:20px;margin:6px 0 12px}h2{font-size:15px;margin-bottom:10px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}
+.tabs button{flex:1;min-width:max-content;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mut);font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:linear-gradient(180deg,#0d2a66,#0d56c9);color:#fff;border-color:#35b4ff}
+label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
+input,select{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:#0a0b1c;color:#fff;padding:0 12px;font:inherit;direction:ltr;text-align:left}
+input:focus,button:focus-visible,select:focus{outline:2px solid var(--blue);outline-offset:1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:0;font:inherit;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#27b4ff,#0a63f5)}
+.btn.sec{background:var(--card2);border:1px solid var(--line)}.btn.red{background:#b3262b}.btn.sm{height:34px;padding:0 10px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#0a0b1c;border:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.pill.ok{background:rgba(46,232,120,.15);color:var(--ok)}.pill.bad{background:rgba(255,90,95,.15);color:var(--bad)}.pill.warn{background:rgba(255,184,48,.15);color:var(--warn)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:460px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12px}
+td.l{direction:ltr;text-align:left}
+.note{padding:10px 12px;border-radius:12px;background:rgba(255,184,48,.1);border:1px solid rgba(255,184,48,.4);margin-bottom:8px}
+.note.read{opacity:.55;background:var(--card);border-color:var(--line)}
+.win{padding:14px;border-radius:14px;background:linear-gradient(180deg,#14532d,#0f3d22);border:1px solid #2ee878;margin:10px 0}
+.mut{color:var(--mut);font-size:12px}.hide{display:none}
+progress{width:100%;height:10px;accent-color:#27b4ff}
+.medal{font-weight:800}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<h1>پنل ادمین Espalls</h1>
+
+<div class="card" id="login">
+  <h2>ورود</h2>
+  <label for="srv">آدرس سرور (Backend)</label><input id="srv" placeholder="https://api.yoursite.com">
+  <label for="sec">ADMIN_SECRET</label><input id="sec" type="password" autocomplete="off">
+  <div class="row"><button class="btn" onclick="login()">ورود</button></div>
+  <p class="mut" id="lerr" role="alert"></p>
+</div>
+
+<div id="app" class="hide">
+  <div id="notes"></div>
+  <div class="tabs" role="tablist">
+    <button class="on" data-t="set">تنظیمات</button><button data-t="wd">برداشت‌ها</button><button data-t="lb">لیدربرد</button><button data-t="ev">ایونت</button>
+  </div>
+
+  <section id="t-set">
+    <div class="card">
+      <h2>مالیات (کمیسیون) بازی</h2>
+      <label for="fee">درصد مالیات از شرط بازنده‌ها (۰ تا ۵۰)</label><input id="fee" type="number" min="0" max="50" step="0.5">
+      <div class="grid"><div><label for="bmin">حداقل شرط</label><input id="bmin" type="number" min="0.1" step="0.1"></div><div><label for="bmax">حداکثر شرط</label><input id="bmax" type="number" min="0.01" step="0.1"></div></div>
+      <label for="cd">شمارش معکوس شروع دور (ثانیه)</label><input id="cd" type="number" min="5" max="3600">
+    </div>
+    <div class="card">
+      <h2>برداشت</h2>
+      <div class="switch"><span>برداشت <b id="wdState"></b></span><button class="btn sm sec" id="wdToggle" onclick="toggleWd()"></button></div>
+      <div class="grid"><div><label for="wmin">حداقل برداشت</label><input id="wmin" type="number" min="0.01" step="0.1"></div><div><label for="wmax">حداکثر برداشت (هر درخواست)</label><input id="wmax" type="number" min="0.01" step="1"></div></div>
+      <p class="mut" id="wdNote" style="margin-top:8px"></p>
+    </div>
+    <button class="btn" style="width:100%" onclick="saveCfg()">ذخیره تنظیمات</button>
+  </section>
+
+  <section id="t-wd" class="hide"><div class="card"><h2>درخواست‌های برداشت</h2><div class="tw"><table id="wdTable"></table></div></div></section>
+
+  <section id="t-lb" class="hide">
+    <div class="card"><h2>نتیجهٔ لیدربردهای تمام‌شده (۳ نفر برتر)</h2><div id="lbRes"></div></div>
+    <div class="card"><h2>لیدربرد ماه <span id="lbMonth"></span> — تا نفر ۱۰۰</h2>
+      <select id="lbSel" onchange="load(this.value)" style="margin-bottom:8px"></select>
+      <div class="tw"><table id="lbTable"></table></div></div>
+  </section>
+
+  <section id="t-ev" class="hide">
+    <div class="card">
+      <h2>ایونت ماه اول (۲۰ دور بازی)</h2>
+      <p>وضعیت: <span id="evStatus" class="pill"></span> &nbsp; <span class="mut" id="evDates"></span></p>
+      <p style="margin-top:8px">واجد شرایط: <b id="evQ">0</b> نفر از حداقل <b id="evNeed">100</b> نفر برای قرعه‌کشی</p>
+      <progress id="evBar" max="100" value="0"></progress>
+      <div id="evResult"></div>
+      <div class="row">
+        <button class="btn" id="evDraw" onclick="evAct('draw')">پایان ایونت و قرعه‌کشی همین الان</button>
+        <button class="btn sec" onclick="evRestart()">برگزاری دوبارهٔ ایونت</button>
+      </div>
+      <p class="mut" style="margin-top:8px">در پایان مهلت، سرور خودکار قرعه‌کشی می‌کند (اگر ≥۱۰۰ نفر باشند) و نتیجه را همین‌جا اعلام می‌کند.</p>
+    </div>
+    <div class="card"><h2>لیست افراد واجد شرایط</h2><div class="tw"><table id="evTable"></table></div></div>
+    <div class="card"><h2>ایونت‌های قبلی</h2><div class="tw"><table id="evHist"></table></div></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const get = (k) => {
+  try {
+    return localStorage.getItem(k) || sessionStorage.getItem(k) || "";
+  } catch (e) {
+    return "";
+  }
+};
+let SRV = "", SEC = "", D = null, wdOpen = true, month = "";
+$("srv").value = get("esp_api");
+$("sec").value = get("esp_admin_sec");
+function toast(t) {
+  const e = $("toast");
+  e.textContent = t;
+  e.classList.add("show");
+  clearTimeout(e._t);
+  e._t = setTimeout(() => e.classList.remove("show"), 2400);
+}
+async function api(path, body) {
+  const r = await fetch(SRV + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-admin-secret": SEC, "x-tg-init": INIT }, body: body ? JSON.stringify(body) : void 0 });
+  const j = await r.json().catch(() => ({ error: "پاسخ نامعتبر" }));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+const INIT = (() => {
+  let v = "";
+  try {
+    v = Telegram.WebApp.initData || "";
+  } catch (e) {
+  }
+  try {
+    v = v || sessionStorage.getItem("esp_init") || "";
+  } catch (e) {
+  }
+  return v;
+})();
+function enter() {
+  $("login").classList.add("hide");
+  $("app").classList.remove("hide");
+  setInterval(() => load(month).catch(() => {
+  }), 15e3);
+}
+(async () => {
+  const q = new URLSearchParams(location.search).get("api");
+  if (q) {
+    try {
+      localStorage.setItem("esp_api", q);
+    } catch (e) {
+    }
+  }
+  SRV = (q || get("esp_api")).replace(/\/$/, "");
+  if (!INIT || !SRV) return;
+  $("login").classList.add("hide");
+  try {
+    await load();
+    enter();
+  } catch (e) {
+    $("login").classList.remove("hide");
+  }
+})();
+async function login() {
+  SRV = $("srv").value.trim().replace(/\/$/, "");
+  SEC = $("sec").value;
+  try {
+    await load();
+    try {
+      localStorage.setItem("esp_api", SRV);
+    } catch (e) {
+    }
+    try {
+      sessionStorage.setItem("esp_admin_sec", SEC);
+    } catch (e) {
+    }
+    enter();
+  } catch (e) {
+    $("lerr").textContent = "ورود ناموفق: " + e.message;
+  }
+}
+async function load(m) {
+  month = m || month;
+  D = await api("/api/admin/dashboard" + (month ? "?month=" + month : ""));
+  draw();
+}
+const fmtD = (t) => new Date(t).toLocaleString("fa-IR");
+const dl = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
+const num = (n) => Number(n).toLocaleString("en", { maximumFractionDigits: 4 });
+function draw() {
+  const c = D.config;
+  $("notes").innerHTML = D.notes.filter((n) => !n.read).map((n) => `<div class="note" dir="auto">${esc(n.text)}<div class="mut">${fmtD(n.at)}</div></div>`).join("") + (D.notes.some((n) => !n.read) ? '<button class="btn sm sec" onclick="readNotes()" style="margin-bottom:10px">خواندم</button>' : "");
+  if (!draw.f || document.activeElement.tagName !== "INPUT") {
+    $("fee").value = c.commissionArena;
+    $("bmin").value = c.arenaMinBet;
+    $("bmax").value = c.arenaMaxBet;
+    $("cd").value = c.countdownSec;
+    $("wmin").value = c.withdrawMin;
+    $("wmax").value = c.withdrawMax;
+    draw.f = 1;
+  }
+  wdOpen = c.withdrawOpen;
+  $("wdState").innerHTML = wdOpen ? '<span class="pill ok">باز</span>' : '<span class="pill bad">بسته</span>';
+  $("wdToggle").textContent = wdOpen ? "بستن برداشت" : "باز کردن برداشت";
+  $("wdNote").textContent = (c.autoWithdraw ? "پرداخت خودکار فعال است" : "پرداخت خودکار غیرفعال است (TREASURY_MNEMONIC خالی)") + ` · کارمزد شبکه ${c.withdrawFee} · سقف خودکار ${c.autoMax}`;
+  const st = { pending: ["در صف", "warn"], sending: ["در حال ارسال", "warn"], sent: ["ارسال شد", "ok"], broadcast: ["ارسال شد (تأیید نشده)", "ok"], check: ["نیاز به بررسی", "bad"], failed: ["ناموفق", "bad"], refunded: ["برگشت خورد", "bad"] };
+  $("wdTable").innerHTML = "<tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>آدرس</th><th>وضعیت</th><th></th></tr>" + D.withdraws.map((w) => {
+    const s = st[w.status] || [w.status, "warn"];
+    const acts = ["pending", "failed", "check"].includes(w.status) ? `<button class="btn sm sec" onclick="wdAct('${esc(w.id)}','retry')">تلاش مجدد</button> <button class="btn sm sec" onclick="wdAct('${esc(w.id)}','paid')">پرداخت دستی</button> <button class="btn sm red" onclick="wdAct('${esc(w.id)}','refund')">برگشت پول</button>` : "";
+    return `<tr><td>${fmtD(w.created)}</td><td class="l">${esc(w.userId)}</td><td>${num(w.amount)}</td><td class="l" title="${esc(w.toAddress)}">${esc(w.toAddress.slice(0, 6))}…${esc(w.toAddress.slice(-4))}</td><td><span class="pill ${s[1]}">${s[0]}</span></td><td>${acts}</td></tr>`;
+  }).join("") || "<tr><td>درخواستی نیست</td></tr>";
+  const L = D.leaderboard;
+  $("lbMonth").textContent = L.month;
+  $("lbSel").innerHTML = [.../* @__PURE__ */ new Set([L.month, ...L.months])].map((m) => `<option ${m === L.month ? "selected" : ""}>${esc(m)}</option>`).join("");
+  $("lbTable").innerHTML = "<tr><th>رتبه</th><th>نام</th><th>آیدی</th><th>امتیاز</th><th>دور</th><th>مجموع شرط</th></tr>" + L.top.map((p) => `<tr><td class="medal">${["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</td><td>${esc(p.name)}</td><td class="l">${esc(p.uid)}</td><td>${num(p.pts)}</td><td>${p.played}</td><td>${num(p.wagered)}</td></tr>`).join("") || "<tr><td>هنوز بازیکنی نیست</td></tr>";
+  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>ماه ${esc(r.month)}</b>${r.top3.map((t) => `<div>${["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b>${esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز ماهی تمام نشده. نتیجه بعد از پایان هر ماه خودکار اینجا می‌آید.</p>';
+  const e = D.event;
+  if (e) {
+    const run = e.status === "running";
+    $("evStatus").className = "pill " + (run ? "ok" : "warn");
+    $("evStatus").textContent = run ? "در جریان" : "تمام شده";
+    $("evDates").textContent = `شروع ${fmtD(e.startedAt)} · پایان ${fmtD(e.endsAt)}` + (run ? ` · ${dl(e.endsAt)} روز مانده` : "");
+    $("evQ").textContent = e.qualified.length;
+    $("evNeed").textContent = e.lotteryMin;
+    $("evBar").max = e.lotteryMin;
+    $("evBar").value = Math.min(e.qualified.length, e.lotteryMin);
+    $("evDraw").disabled = !run;
+    $("evResult").innerHTML = e.result ? e.result.drawn ? `<div class="win">🎁 برندهٔ قرعه‌کشی: <b>${esc(e.result.winner.name)}</b><div dir="ltr" class="mut">${esc(e.result.winner.uid)}</div><div>${e.result.winner.rounds} دور · مجموع ${num(e.result.winner.wagered)} GRAM · از بین ${e.result.qualified} نفر</div></div>` : `<div class="note">فقط ${e.result.qualified} نفر واجد شرایط شدند (کمتر از ${e.lotteryMin}) — قرعه‌کشی انجام نشد.</div>` : "";
+    $("evTable").innerHTML = `<tr><th>#</th><th>نام</th><th>آیدی</th><th>مجموع مبلغ بازی</th><th>دور</th></tr>` + e.qualified.map((q, i) => `<tr${e.result?.winner?.uid === q.uid ? ' style="background:rgba(46,232,120,.15)"' : ""}><td>${i + 1}</td><td>${esc(q.name)}</td><td class="l">${esc(q.uid)}</td><td>${num(q.wagered)}</td><td>${q.rounds}</td></tr>`).join("") || `<tr><td>هنوز کسی ${e.minRounds} دور بازی نکرده (${e.participants} نفر در حال بازی)</td></tr>`;
+  }
+  $("evHist").innerHTML = "<tr><th>شمارهٔ ایونت</th><th>پایان</th><th>واجد شرایط</th><th>برنده</th></tr>" + D.eventHistory.map((h) => `<tr><td>${h.id}</td><td>${fmtD(h.endedAt)}</td><td>${h.qualified}</td><td>${h.result?.winner ? esc(h.result.winner.name) : "—"}</td></tr>`).join("") || "";
+}
+async function saveCfg() {
+  try {
+    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: +$("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: +$("cd").value, withdrawMin: +$("wmin").value, withdrawMax: +$("wmax").value, withdrawOpen: wdOpen });
+    toast("ذخیره شد ✓");
+    draw.f = 0;
+    await load();
+  } catch (e) {
+    toast("خطا: " + e.message);
+  }
+}
+async function toggleWd() {
+  try {
+    await api("/api/admin/config", { withdrawOpen: !wdOpen });
+    toast(wdOpen ? "برداشت بسته شد" : "برداشت باز شد");
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function wdAct(id, a) {
+  if (a === "refund" && !confirm("پول به موجودی کاربر برگردد؟")) return;
+  if (a === "paid" && !confirm("مطمئنی خودت پرداخت کردی؟")) return;
+  try {
+    await api("/api/admin/withdraws/" + id, { action: a });
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function readNotes() {
+  await api("/api/admin/notes/read", {});
+  await load();
+}
+async function evAct(a) {
+  if (!confirm("ایونت همین الان تمام و قرعه‌کشی انجام شود؟")) return;
+  try {
+    await api("/api/admin/event", { action: a });
+    toast("انجام شد");
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function evRestart() {
+  const days = prompt("مدت ایونت جدید (روز)", "30");
+  if (days === null) return;
+  const min = prompt("حداقل تعداد دور بازی", "20");
+  if (min === null) return;
+  const lot = prompt("حداقل تعداد نفرات برای قرعه‌کشی", "100");
+  if (lot === null) return;
+  if (!confirm("ایونت جدید شروع شود؟ شمارش‌ها از صفر شروع می‌شوند (ایونت قبلی در تاریخچه می‌ماند).")) return;
+  try {
+    await api("/api/admin/event", { action: "restart", days: +days, minRounds: +min, lotteryMin: +lot });
+    toast("ایونت جدید شروع شد");
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  ["set", "wd", "lb", "ev"].forEach((t) => $("t-" + t).classList.toggle("hide", t !== b.dataset.t));
+});
+</script>
+</body>
+</html>
