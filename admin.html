@@ -141,7 +141,7 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
 <script>
 function backToHome(){
   const api = (new URLSearchParams(location.search).get("api") || localStorage.getItem("esp_api") || "https://espalls-backend1-production.up.railway.app").replace(/\/$/,"");
-  location.href = "index.html?api=" + encodeURIComponent(api) + "&v=arena-home-20261220";
+  location.href = "arena.html?api=" + encodeURIComponent(api) + "&v=arena-home-20261220-r2";
 }
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
