@@ -448,7 +448,7 @@ if (API_BASE) {
   const al0 = $("adminLink");
   if (al0) {
     al0.style.display = "none";
-    al0.href = "admin.html?api=" + encodeURIComponent(API_BASE);
+    al0.href = "admin.html?v=bot-controls-20261220&api=" + encodeURIComponent(API_BASE);
     al0.addEventListener("click", () => {
       try {
         sessionStorage.setItem("esp_init", Telegram.WebApp.initData || "");
@@ -3127,6 +3127,34 @@ classnames/index.js:
    * Released under the MIT License.
    *)
 */
+</script>
+
+<script>
+(()=> {
+  const updateRound = async () => {
+    try {
+      const apiBase = (window.G && window.G.API_BASE) || new URLSearchParams(location.search).get("api") || "";
+      if (!apiBase) return;
+      const r = await fetch(apiBase.replace(/\\/$/,"") + "/api/arena/state", {cache:"no-store"});
+      if (!r.ok) return;
+      const s = await r.json();
+      const head = document.querySelector(".arena-board-head");
+      if (!head || !Number.isFinite(Number(s.roundNo))) return;
+      let badge = document.getElementById("esp-current-round");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.id = "esp-current-round";
+        badge.style.cssText = "display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;padding:5px 11px;border-radius:999px;background:linear-gradient(180deg,#0d56c9,#0a347e);border:1px solid #35b4ff;color:#fff;font-size:13px;font-weight:900;white-space:nowrap;direction:rtl;box-shadow:0 0 12px #168cff55";
+        head.insertBefore(badge, head.firstChild);
+      }
+      const label = "راند " + s.roundNo;
+      if (badge.textContent !== label) badge.textContent = label;
+    } catch(e) {}
+  };
+  updateRound();
+  setInterval(updateRound, 3000);
+  new MutationObserver(updateRound).observe(document.documentElement,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
