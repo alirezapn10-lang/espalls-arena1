@@ -188,7 +188,7 @@ function enter() {
   }
 })();
 async function login() {
-  SRV = \( ("srv").value.trim().replace(/\/ \)/, "");
+  SRV = $("srv").value.trim().replace(/\/$/, "");
   SEC = $("sec").value;
   try {
     await load();
@@ -220,7 +220,7 @@ const dl = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
 const num = (n) => Number(n).toLocaleString("en", { maximumFractionDigits: 4 });
 function draw() {
   const c = D.config;
-  \( ("notes").innerHTML = D.notes.filter((n) => !n.read).map((n) => `<div class="note" dir="auto"> \){esc(n.text)}<div class="mut">${fmtD(n.at)}</div></div>`).join("") + (D.notes.some((n) => !n.read) ? '<button class="btn sm sec" onclick="readNotes()" style="margin-bottom:10px">خواندم</button>' : "");
+  $("notes").innerHTML = D.notes.filter((n) => !n.read).map((n) => `<div class="note" dir="auto"> ${esc(n.text)}<div class="mut">${fmtD(n.at)}</div></div>`).join("") + (D.notes.some((n) => !n.read) ? '<button class="btn sm sec" onclick="readNotes()" style="margin-bottom:10px">خواندم</button>' : "");
   if (!draw.f || document.activeElement.tagName !== "INPUT") {
     $("fee").value = c.commissionArena;
     $("bmin").value = c.arenaMinBet;
@@ -237,14 +237,14 @@ function draw() {
   const st = { pending: ["در صف", "warn"], sending: ["در حال ارسال", "warn"], sent: ["ارسال شد", "ok"], broadcast: ["ارسال شد (تأیید نشده)", "ok"], check: ["نیاز به بررسی", "bad"], failed: ["ناموفق", "bad"], refunded: ["برگشت خورد", "bad"] };
   $("wdTable").innerHTML = "<tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>آدرس</th><th>وضعیت</th><th></th></tr>" + D.withdraws.map((w) => {
     const s = st[w.status] || [w.status, "warn"];
-    const acts = ["pending", "failed", "check"].includes(w.status) ? `<button class="btn sm sec" onclick="wdAct('\( {esc(w.id)}','retry')">تلاش مجدد</button> <button class="btn sm sec" onclick="wdAct(' \){esc(w.id)}','paid')">پرداخت دستی</button> <button class="btn sm red" onclick="wdAct('${esc(w.id)}','refund')">برگشت پول</button>` : "";
-    return `<tr><td>\( {fmtD(w.created)}</td><td class="l"> \){esc(w.userId)}</td><td>\( {num(w.amount)}</td><td class="l" title=" \){esc(w.toAddress)}">\( {esc(w.toAddress.slice(0, 6))}… \){esc(w.toAddress.slice(-4))}</td><td><span class="pill \( {s[1]}"> \){s[0]}</span></td><td>${acts}</td></tr>`;
+    const acts = ["pending", "failed", "check"].includes(w.status) ? `<button class="btn sm sec" onclick="wdAct('${esc(w.id)}','retry')">تلاش مجدد</button> <button class="btn sm sec" onclick="wdAct('${esc(w.id)}','paid')">پرداخت دستی</button> <button class="btn sm red" onclick="wdAct('${esc(w.id)}','refund')">برگشت پول</button>` : "";
+    return `<tr><td>${fmtD(w.created)}</td><td class="l"> ${esc(w.userId)}</td><td>${num(w.amount)}</td><td class="l" title=" ${esc(w.toAddress)}">${esc(w.toAddress.slice(0, 6))}… ${esc(w.toAddress.slice(-4))}</td><td><span class="pill ${s[1]}"> ${s[0]}</span></td><td>${acts}</td></tr>`;
   }).join("") || "<tr><td>درخواستی نیست</td></tr>";
   const L = D.leaderboard;
   $("lbMonth").textContent = L.month;
-  $("lbSel").innerHTML = [...new Set([L.month, ...L.months])].map((m) => `<option \( {m === L.month ? "selected" : ""}> \){esc(m)}</option>`).join("");
-  \( ("lbTable").innerHTML = "<tr><th>رتبه</th><th>نام</th><th>آیدی</th><th>امتیاز</th><th>دور</th><th>مجموع شرط</th></tr>" + L.top.map((p) => `<tr><td class="medal"> \){["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</td><td>\( {esc(p.name)}</td><td class="l"> \){esc(p.uid)}</td><td>\( {num(p.pts)}</td><td> \){p.played}</td><td>${num(p.wagered)}</td></tr>`).join("") || "<tr><td>هنوز بازیکنی نیست</td></tr>";
-  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>ماه \( {esc(r.month)}</b> \){r.top3.map((t) => `<div>\( {["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b> \){esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز ماهی تمام نشده. نتیجه بعد از پایان هر ماه خودکار اینجا می‌آید.</p>';
+  $("lbSel").innerHTML = [...new Set([L.month, ...L.months])].map((m) => `<option ${m === L.month ? "selected" : ""}> ${esc(m)}</option>`).join("");
+  $("lbTable").innerHTML = "<tr><th>رتبه</th><th>نام</th><th>آیدی</th><th>امتیاز</th><th>دور</th><th>مجموع شرط</th></tr>" + L.top.map((p) => `<tr><td class="medal"> ${["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</td><td>${esc(p.name)}</td><td class="l"> ${esc(p.uid)}</td><td>${num(p.pts)}</td><td> ${p.played}</td><td>${num(p.wagered)}</td></tr>`).join("") || "<tr><td>هنوز بازیکنی نیست</td></tr>";
+  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>ماه ${esc(r.month)}</b> ${r.top3.map((t) => `<div>${["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b> ${esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز ماهی تمام نشده. نتیجه بعد از پایان هر ماه خودکار اینجا می‌آید.</p>';
   const e = D.event;
   if (e) {
     const run = e.status === "running";
@@ -256,14 +256,14 @@ function draw() {
     $("evBar").max = e.lotteryMin;
     $("evBar").value = Math.min(e.qualified.length, e.lotteryMin);
     $("evDraw").disabled = !run;
-    \( ("evResult").innerHTML = e.result ? e.result.drawn ? `<div class="win">🎁 برندهٔ قرعه‌کشی: <b> \){esc(e.result.winner.name)}</b><div dir="ltr" class="mut">\( {esc(e.result.winner.uid)}</div><div> \){e.result.winner.rounds} دور · مجموع ${num(e.result.winner.wagered)} GRAM · از بین ${e.result.qualified} نفر</div></div>` : `<div class="note">فقط ${e.result.qualified} نفر واجد شرایط شدند (کمتر از ${e.lotteryMin}) — قرعه‌کشی انجام نشد.</div>` : "";
-    \( ("evTable").innerHTML = `<tr><th>#</th><th>نام</th><th>آیدی</th><th>مجموع مبلغ بازی</th><th>دور</th></tr>` + e.qualified.map((q, i) => `<tr \){e.result?.winner?.uid === q.uid ? ' style="background:rgba(46,232,120,.15)"' : ""}><td>\( {i + 1}</td><td> \){esc(q.name)}</td><td class="l">\( {esc(q.uid)}</td><td> \){num(q.wagered)}</td><td>${q.rounds}</td></tr>`).join("") || `<tr><td>هنوز کسی \( {e.minRounds} دور بازی نکرده ( \){e.participants} نفر در حال بازی)</td></tr>`;
+    $("evResult").innerHTML = e.result ? e.result.drawn ? `<div class="win">🎁 برندهٔ قرعه‌کشی: <b> ${esc(e.result.winner.name)}</b><div dir="ltr" class="mut">${esc(e.result.winner.uid)}</div><div> ${e.result.winner.rounds} دور · مجموع ${num(e.result.winner.wagered)} GRAM · از بین ${e.result.qualified} نفر</div></div>` : `<div class="note">فقط ${e.result.qualified} نفر واجد شرایط شدند (کمتر از ${e.lotteryMin}) — قرعه‌کشی انجام نشد.</div>` : "";
+    $("evTable").innerHTML = `<tr><th>#</th><th>نام</th><th>آیدی</th><th>مجموع مبلغ بازی</th><th>دور</th></tr>` + e.qualified.map((q, i) => `<tr ${e.result?.winner?.uid === q.uid ? ' style="background:rgba(46,232,120,.15)"' : ""}><td>${i + 1}</td><td> ${esc(q.name)}</td><td class="l">${esc(q.uid)}</td><td> ${num(q.wagered)}</td><td>${q.rounds}</td></tr>`).join("") || `<tr><td>هنوز کسی ${e.minRounds} دور بازی نکرده ( ${e.participants} نفر در حال بازی)</td></tr>`;
   }
-  \( ("evHist").innerHTML = "<tr><th>شمارهٔ ایونت</th><th>پایان</th><th>واجد شرایط</th><th>برنده</th></tr>" + D.eventHistory.map((h) => `<trtd> \){h.id}</td><td>\( {fmtD(h.endedAt)}</td><td> \){h.qualified}</td><td>${h.result?.winner ? esc(h.result.winner.name) : "—"}</td></tr>`).join("") || "";
+  $("evHist").innerHTML = "<tr><th>شمارهٔ ایونت</th><th>پایان</th><th>واجد شرایط</th><th>برنده</th></tr>" + D.eventHistory.map((h) => `<tr><td> ${h.id}</td><td>${fmtD(h.endedAt)}</td><td> ${h.qualified}</td><td>${h.result?.winner ? esc(h.result.winner.name) : "—"}</td></tr>`).join("") || "";
 }
 async function saveCfg() {
   try {
-    await api("/api/admin/config", { commissionArena: +\( ("fee").value, arenaMinBet: + \)("bmin").value, arenaMaxBet: +\( ("bmax").value, countdownSec: + \)("cd").value, withdrawMin: +\( ("wmin").value, withdrawMax: + \)("wmax").value, withdrawOpen: wdOpen });
+    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: + $("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: + $("cd").value, withdrawMin: +$("wmin").value, withdrawMax: + $("wmax").value, withdrawOpen: wdOpen });
     toast("ذخیره شد ✓");
     draw.f = 0;
     await load();
@@ -360,9 +360,9 @@ async function loadUsers() {
   try {
     const d = await api("/api/admin/users");
     $("userTable").innerHTML = "<tr><th>کاربر</th><th>آیدی</th><th>موجودی</th><th>کد واریز</th></tr>" +
-      (d.items || []).map(u => `<tr><td class="l">\( {esc(u.name)}</td><td class="l"> \){esc(u.userId)}</td><td>\( {num(u.balance)}</td><td> \){esc(u.depositCode||"—")}</td></tr>`).join("");
+      (d.items || []).map(u => `<tr><td class="l">${esc(u.name)}</td><td class="l"> ${esc(u.userId)}</td><td>${num(u.balance)}</td><td> ${esc(u.depositCode||"—")}</td></tr>`).join("");
     $("unTable").innerHTML = "<tr><th>زمان</th><th>مبلغ</th><th>از</th><th>کامنت</th></tr>" +
-      ((d.unmatched || []).map(x => `<tr><td>\( {fmtD(x.at)}</td><td> \){num(x.ton)}</td><td class="l">\( {esc(String(x.from||"").slice(0,14))}…</td><td class="l"> \){esc(x.comment||"")}</td></tr>`).join("") || "<tr><td colspan=4>خالی</td></tr>");
+      ((d.unmatched || []).map(x => `<tr><td>${fmtD(x.at)}</td><td> ${num(x.ton)}</td><td class="l">${esc(String(x.from||"").slice(0,14))}…</td><td class="l"> ${esc(x.comment||"")}</td></tr>`).join("") || "<tr><td colspan=4>خالی</td></tr>");
   } catch (e) {
     toast(e.message);
   }
