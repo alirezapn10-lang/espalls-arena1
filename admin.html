@@ -61,6 +61,14 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <label for="cd">شمارش معکوس شروع دور (ثانیه)</label><input id="cd" type="number" min="5" max="3600">
     </div>
     <div class="card">
+      <h2>شرط ربات آرنا</h2>
+      <div class="switch"><span>شرط‌گذاری ربات <b id="botState"></b></span><button class="btn sm sec" id="botToggle" onclick="toggleBot()"></button></div>
+      <label for="botAmount">مبلغ شرط ربات (TON) در هر دور</label>
+      <input id="botAmount" type="number" min="0.01" max="100000" step="0.01">
+      <p class="mut" style="margin-top:8px">با خاموش‌کردن، ربات در دورهای بعدی شرط جدید نمی‌گذارد. شرطی که قبلاً در دور جاری گذاشته شده، پس گرفته نمی‌شود.</p>
+      <div class="row"><button class="btn" onclick="saveBotCfg()">ذخیره تنظیمات ربات</button></div>
+    </div>
+    <div class="card">
       <h2>برداشت</h2>
       <div class="switch"><span>برداشت <b id="wdState"></b></span><button class="btn sm sec" id="wdToggle" onclick="toggleWd()"></button></div>
       <div class="grid"><div><label for="wmin">حداقل برداشت</label><input id="wmin" type="number" min="0.01" step="0.1"></div><div><label for="wmax">حداکثر برداشت (هر درخواست)</label><input id="wmax" type="number" min="0.01" step="1"></div></div>
@@ -230,10 +238,14 @@ function draw() {
     $("bmin").value = c.arenaMinBet;
     $("bmax").value = c.arenaMaxBet;
     $("cd").value = c.countdownSec;
+    $("botAmount").value = c.botAmount ?? 0.01;
     $("wmin").value = c.withdrawMin;
     $("wmax").value = c.withdrawMax;
     draw.f = 1;
   }
+  const botOn = c.botEnabled !== false;
+  $("botState").innerHTML = botOn ? '<span class="pill ok">فعال</span>' : '<span class="pill bad">خاموش</span>';
+  $("botToggle").textContent = botOn ? "خاموش کردن ربات" : "روشن کردن ربات";
   wdOpen = c.withdrawOpen;
   $("wdState").innerHTML = wdOpen ? '<span class="pill ok">باز</span>' : '<span class="pill bad">بسته</span>';
   $("wdToggle").textContent = wdOpen ? "بستن برداشت" : "باز کردن برداشت";
@@ -274,6 +286,25 @@ async function saveCfg() {
   } catch (e) {
     toast("خطا: " + e.message);
   }
+}
+async function saveBotCfg() {
+  const amount = Number($("botAmount").value);
+  if (!Number.isFinite(amount) || amount < 0.01) return toast("مبلغ شرط باید حداقل 0.01 TON باشد");
+  try {
+    await api("/api/admin/arena/settings", { botAmount: amount });
+    toast("مبلغ شرط ربات ذخیره شد ✓");
+    draw.f = 0;
+    await load();
+  } catch (e) { toast("خطا: " + e.message); }
+}
+async function toggleBot() {
+  try {
+    const enabled = D.config.botEnabled === false;
+    await api("/api/admin/arena/settings", { botEnabled: enabled });
+    toast(enabled ? "شرط‌گذاری ربات فعال شد" : "شرط‌گذاری ربات خاموش شد");
+    draw.f = 0;
+    await load();
+  } catch (e) { toast("خطا: " + e.message); }
 }
 async function toggleWd() {
   try {
