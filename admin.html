@@ -135,9 +135,10 @@ const get = (k) => {
     return "";
   }
 };
-let SRV = "", SEC = "", D = null, wdOpen = true, month = "";
-$("srv").value = get("esp_api");
-$("sec").value = get("esp_admin_sec");
+const DEFAULT_API = "https://espalls-backend1-production.up.railway.app";
+let SRV = get("esp_api") || DEFAULT_API, SEC = get("esp_admin_sec"), D = null, wdOpen = true, month = "";
+$("srv").value = SRV;
+$("sec").value = SEC;
 function toast(t) {
   const e = $("toast");
   e.textContent = t;
@@ -177,8 +178,11 @@ function enter() {
     } catch (e) {
     }
   }
-  SRV = (q || get("esp_api")).replace(/\/$/, "");
-  if (!INIT || !SRV) return;
+  SRV = (q || get("esp_api") || DEFAULT_API).replace(/\/$/, "");
+  SEC = get("esp_admin_sec");
+  $("srv").value = SRV;
+  $("sec").value = SEC;
+  if (!SRV || (!INIT && !SEC)) return;
   $("login").classList.add("hide");
   try {
     await load();
