@@ -102,6 +102,13 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <p class="mut" id="bonusMsg"></p>
     </div>
     <div class="card">
+      <h2>بونوس بازیکنان</h2>
+      <label for="pbamt">مبلغ بونوس فقط برای کاربرانی که حداقل یک راند بازی کرده‌اند</label>
+      <input id="pbamt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.1">
+      <div class="row"><button class="btn" onclick="doPlayerBonus()">ارسال بونوس به بازیکنان</button></div>
+      <p class="mut" id="pbBonusMsg"></p>
+    </div>
+    <div class="card">
       <h2>لیست کاربران (تا ۲۰۰ نفر)</h2>
       <div class="tw"><table id="userTable"></table></div>
     </div>
@@ -397,6 +404,20 @@ async function doBonus() {
     loadUsers();
   } catch (e) {
     $("bonusMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
+async function doPlayerBonus() {
+  const amount = Number($("pbamt").value);
+  if (!(amount > 0)) return toast("مبلغ بونوس باید بزرگ‌تر از صفر باشد");
+  if (!confirm("بونوس " + amount + " فقط به کاربرانی که حداقل یک راند بازی کرده‌اند اضافه شود؟")) return;
+  try {
+    const r = await api("/api/admin/bonus/players", { amount });
+    $("pbBonusMsg").textContent = "بونوس " + amount + " به " + r.users + " بازیکن اضافه شد";
+    toast("بونوس بازیکنان ارسال شد");
+    loadUsers();
+  } catch (e) {
+    $("pbBonusMsg").textContent = e.message;
     toast(e.message);
   }
 }
