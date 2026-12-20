@@ -338,9 +338,7 @@ async function reqWd() {
   }
   const wallet = tonUI.account;
   if (String(wallet.chain) !== "-239") return toast("Connect a TON mainnet wallet");
-  const bound = await api("/api/wallet/connect", { method: "POST", body: JSON.stringify({ address: wallet.address, network: wallet.chain }) });
-  if (!bound || !bound.ok) return toast(bound?.error || "Wallet connection could not be saved");
-  const d = await api("/api/withdraw", { method: "POST", body: JSON.stringify({ amount: a }) });
+  const d = await api("/api/withdraw", { method: "POST", body: JSON.stringify({ amount: a, walletAddress: wallet.address, network: wallet.chain }) });
   if (!d || !d.ok) return toast(d?.error || "Fail");
   S.balance = d.balance;
   save();
