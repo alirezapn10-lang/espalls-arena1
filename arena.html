@@ -3144,10 +3144,10 @@ classnames/index.js:
       if (!badge) {
         badge = document.createElement("span");
         badge.id = "esp-current-round";
-        badge.style.cssText = "display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;padding:5px 11px;border-radius:999px;background:linear-gradient(180deg,#0d56c9,#0a347e);border:1px solid #35b4ff;color:#fff;font-size:13px;font-weight:900;white-space:nowrap;direction:rtl;box-shadow:0 0 12px #168cff55";
+        badge.style.cssText = "display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;padding:5px 11px;border-radius:999px;background:linear-gradient(180deg,#0d56c9,#0a347e);border:1px solid #35b4ff;color:#fff;font-size:13px;font-weight:900;white-space:nowrap;direction:ltr;box-shadow:0 0 12px #168cff55";
         head.insertBefore(badge, head.firstChild);
       }
-      const label = "راند " + s.roundNo;
+      const label = "Round " + s.roundNo;
       if (badge.textContent !== label) badge.textContent = label;
     } catch(e) {}
   };
