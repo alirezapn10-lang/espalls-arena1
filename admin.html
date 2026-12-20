@@ -109,6 +109,20 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <p class="mut" id="pbBonusMsg"></p>
     </div>
     <div class="card">
+      <h2>صفر کردن موجودی همه</h2>
+      <p class="mut">موجودی TON تمام حساب‌های کاربران صفر می‌شود. حساب‌ها و سوابق باقی می‌مانند.</p>
+      <div class="row"><button class="btn" style="background:#b42318" onclick="zeroAllBalances()">صفر کردن همه موجودی‌ها</button></div>
+      <p class="mut" id="zeroAllMsg"></p>
+    </div>
+    <div class="card">
+      <h2>کسر همگانی موجودی</h2>
+      <label for="deductAllAmt">مقدار TON کسرشده از موجودی هر کاربر</label>
+      <input id="deductAllAmt" type="number" min="0.000000001" step="0.01" placeholder="مثلا 0.1">
+      <p class="mut">موجودی هیچ کاربری منفی نمی‌شود؛ اگر کمتر از مبلغ باشد تا صفر کاهش می‌یابد.</p>
+      <div class="row"><button class="btn" style="background:#b7791f" onclick="deductAllBalances()">کسر از همه کاربران</button></div>
+      <p class="mut" id="deductAllMsg"></p>
+    </div>
+    <div class="card">
       <h2>لیست کاربران (تا ۲۰۰ نفر)</h2>
       <div class="tw"><table id="userTable"></table></div>
     </div>
@@ -418,6 +432,33 @@ async function doPlayerBonus() {
     loadUsers();
   } catch (e) {
     $("pbBonusMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
+async function zeroAllBalances() {
+  if (!confirm("هشدار: موجودی TON تمام کاربران صفر می‌شود. این عملیات را تأیید می‌کنی؟")) return;
+  if (prompt("برای تأیید نهایی عبارت ZERO را وارد کن:") !== "ZERO") return toast("عملیات لغو شد");
+  try {
+    const r = await api("/api/admin/balances/zero-all", {});
+    $("zeroAllMsg").textContent = "موجودی " + r.users + " حساب صفر شد؛ نسخه پشتیبان: " + r.snapshot;
+    toast("موجودی همه کاربران صفر شد");
+    loadUsers();
+  } catch (e) {
+    $("zeroAllMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
+async function deductAllBalances() {
+  const amount = Number($("deductAllAmt").value);
+  if (!(amount > 0)) return toast("مبلغ کسر باید بزرگ‌تر از صفر باشد");
+  if (!confirm("از موجودی هر کاربر تا سقف " + amount + " TON کسر شود؟ موجودی منفی نمی‌شود.")) return;
+  try {
+    const r = await api("/api/admin/balances/deduct-all", { amount });
+    $("deductAllMsg").textContent = amount + " TON از " + r.users + " حساب کسر شد؛ مقدار واقعی کسرشده: " + r.deducted + " TON";
+    toast("کسر همگانی انجام شد");
+    loadUsers();
+  } catch (e) {
+    $("deductAllMsg").textContent = e.message;
     toast(e.message);
   }
 }
