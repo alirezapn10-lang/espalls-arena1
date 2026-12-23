@@ -61,6 +61,13 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <label for="cd">شمارش معکوس شروع دور (ثانیه)</label><input id="cd" type="number" min="5" max="3600">
     </div>
     <div class="card">
+      <h2>ربات آرنا</h2>
+      <div class="switch"><span>ربات <b id="botState"></b></span><button class="btn sm sec" type="button" id="botToggle" onclick="toggleBot()"></button></div>
+      <label for="botAmt">مبلغ شرط ربات</label>
+      <input id="botAmt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.01">
+      <p class="mut" style="margin-top:8px">اگر ربات خاموش باشد در هیچ راندی شرکت نمی‌کند. بعد از تغییر، ذخیره تنظیمات را بزن.</p>
+    </div>
+    <div class="card">
       <h2>برداشت</h2>
       <div class="switch"><span>برداشت <b id="wdState"></b></span><button class="btn sm sec" id="wdToggle" onclick="toggleWd()"></button></div>
       <div class="grid"><div><label for="wmin">حداقل برداشت</label><input id="wmin" type="number" min="0.01" step="0.1"></div><div><label for="wmax">حداکثر برداشت (هر درخواست)</label><input id="wmax" type="number" min="0.01" step="1"></div></div>
@@ -88,6 +95,33 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <input id="bamt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.1">
       <div class="row"><button class="btn" onclick="doBonus()">ارسال بونوس به همه</button></div>
       <p class="mut" id="bonusMsg"></p>
+    </div>
+    <div class="card">
+      <h2>بونوس بازیکنان</h2>
+      <p class="mut">فقط کسانی که حداقل ۱ راند بازی کرده‌اند</p>
+      <label for="bpamt">مبلغ بونوس</label>
+      <input id="bpamt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.1">
+      <div class="row"><button class="btn" type="button" onclick="doBonusPlayers()">ارسال بونوس به بازیکنان</button></div>
+      <p class="mut" id="bonusPlayersMsg"></p>
+    </div>
+    <div class="card">
+      <h2>کسر همگانی</h2>
+      <label for="damt">مبلغ کسر از همه</label>
+      <input id="damt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.1">
+      <div class="row"><button class="btn sec" type="button" onclick="doDebitAll()">کسر از همه</button></div>
+      <p class="mut" id="debitMsg"></p>
+    </div>
+    <div class="card">
+      <h2>صفر کردن همه موجودی‌ها</h2>
+      <p class="mut">موجودی همه کاربران تلگرام صفر می‌شود</p>
+      <div class="row"><button class="btn sec" type="button" onclick="doZeroAll()">صفر کردن همه</button></div>
+      <p class="mut" id="zeroMsg"></p>
+    </div>
+    <div class="card">
+      <h2>پاک کردن کامل دیتابیس</h2>
+      <p class="mut" style="color:#f66">کاربران، موجودی‌ها، تاریخچه و همه داده‌ها حذف می‌شوند. برگشت‌ناپذیر است.</p>
+      <div class="row"><button class="btn sec" type="button" onclick="doWipeDb()">حذف کامل دیتابیس</button></div>
+      <p class="mut" id="wipeMsg"></p>
     </div>
     <div class="card">
       <h2>لیست کاربران (تا ۲۰۰ نفر)</h2>
@@ -136,7 +170,7 @@ const get = (k) => {
     return "";
   }
 };
-let SRV = "", SEC = "", D = null, wdOpen = true, month = "";
+let SRV = "", SEC = "", D = null, wdOpen = true, botOn = true, month = "";
 $("srv").value = get("esp_api");
 $("sec").value = get("esp_admin_sec");
 function toast(t) {
@@ -234,6 +268,10 @@ function draw() {
   wdOpen = c.withdrawOpen;
   $("wdState").innerHTML = wdOpen ? '<span class="pill ok">باز</span>' : '<span class="pill bad">بسته</span>';
   $("wdToggle").textContent = wdOpen ? "بستن برداشت" : "باز کردن برداشت";
+  botOn = c.botEnabled != null ? !!c.botEnabled : true;
+  if ($("botState")) $("botState").innerHTML = botOn ? '<span class="pill ok">روشن</span>' : '<span class="pill bad">خاموش</span>';
+  if ($("botToggle")) $("botToggle").textContent = botOn ? "خاموش کردن ربات" : "روشن کردن ربات";
+  if ($("botAmt") && document.activeElement !== $("botAmt")) $("botAmt").value = c.botAmount != null ? c.botAmount : 0.01;
   $("wdNote").textContent = (c.autoWithdraw ? "پرداخت خودکار فعال است" : "پرداخت خودکار غیرفعال است (TREASURY_MNEMONIC خالی)") + ` · کارمزد شبکه ${c.withdrawFee} · سقف خودکار ${c.autoMax}`;
   const st = { pending: ["در صف", "warn"], sending: ["در حال ارسال", "warn"], sent: ["ارسال شد", "ok"], broadcast: ["ارسال شد (تأیید نشده)", "ok"], check: ["نیاز به بررسی", "bad"], failed: ["ناموفق", "bad"], refunded: ["برگشت خورد", "bad"] };
   $("wdTable").innerHTML = "<tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>آدرس</th><th>وضعیت</th><th></th></tr>" + D.withdraws.map((w) => {
@@ -264,7 +302,7 @@ function draw() {
 }
 async function saveCfg() {
   try {
-    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: +$("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: +$("cd").value, withdrawMin: +$("wmin").value, withdrawMax: +$("wmax").value, withdrawOpen: wdOpen });
+    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: +$("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: +$("cd").value, withdrawMin: +$("wmin").value, withdrawMax: +$("wmax").value, withdrawOpen: wdOpen, botEnabled: botOn, botAmount: +$("botAmt").value });
     toast("ذخیره شد ✓");
     draw.f = 0;
     await load();
