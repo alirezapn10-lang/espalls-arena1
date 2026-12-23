@@ -34,15 +34,10 @@ td.l{direction:ltr;text-align:left}
 progress{width:100%;height:10px;accent-color:#27b4ff}
 .medal{font-weight:800}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}#toast.show{opacity:1}
-
-.admin-top{display:flex;align-items:center;gap:12px;margin:4px 0 14px;position:sticky;top:0;z-index:10;background:var(--bg);padding:6px 0}
-.admin-top h1{margin:0;flex:1}
-#backHome{white-space:nowrap;min-width:125px}
-@media(max-width:360px){.admin-top{gap:7px}.admin-top h1{font-size:17px}#backHome{min-width:110px;padding:0 10px}}
 </style>
 </head>
 <body>
-<div class="admin-top"><button type="button" class="btn sec" id="backHome" onclick="backToHome()">← بازگشت به آرنا</button><h1>پنل ادمین Espalls</h1></div>
+<h1>پنل ادمین Espalls</h1>
 
 <div class="card" id="login">
   <h2>ورود</h2>
@@ -66,14 +61,6 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <label for="cd">شمارش معکوس شروع دور (ثانیه)</label><input id="cd" type="number" min="5" max="3600">
     </div>
     <div class="card">
-      <h2>شرط ربات آرنا</h2>
-      <div class="switch"><span>شرط‌گذاری ربات <b id="botState"></b></span><button class="btn sm sec" id="botToggle" onclick="toggleBot()"></button></div>
-      <label for="botAmount">مبلغ شرط ربات (TON) در هر دور</label>
-      <input id="botAmount" type="number" min="0.01" max="100000" step="0.01">
-      <p class="mut" style="margin-top:8px">با خاموش‌کردن، ربات در دورهای بعدی شرط جدید نمی‌گذارد. شرطی که قبلاً در دور جاری گذاشته شده، پس گرفته نمی‌شود.</p>
-      <div class="row"><button class="btn" onclick="saveBotCfg()">ذخیره تنظیمات ربات</button></div>
-    </div>
-    <div class="card">
       <h2>برداشت</h2>
       <div class="switch"><span>برداشت <b id="wdState"></b></span><button class="btn sm sec" id="wdToggle" onclick="toggleWd()"></button></div>
       <div class="grid"><div><label for="wmin">حداقل برداشت</label><input id="wmin" type="number" min="0.01" step="0.1"></div><div><label for="wmax">حداکثر برداشت (هر درخواست)</label><input id="wmax" type="number" min="0.01" step="1"></div></div>
@@ -84,6 +71,7 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
 
   <section id="t-wd" class="hide"><div class="card"><h2>درخواست‌های برداشت</h2><div class="tw"><table id="wdTable"></table></div></div></section>
 
+  
   <section id="t-users" class="hide">
     <div class="card">
       <h2>تغییر موجودی کاربر</h2>
@@ -100,27 +88,6 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <input id="bamt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.1">
       <div class="row"><button class="btn" onclick="doBonus()">ارسال بونوس به همه</button></div>
       <p class="mut" id="bonusMsg"></p>
-    </div>
-    <div class="card">
-      <h2>بونوس بازیکنان</h2>
-      <label for="pbamt">مبلغ بونوس فقط برای کاربرانی که حداقل یک راند بازی کرده‌اند</label>
-      <input id="pbamt" type="number" min="0.01" step="0.01" placeholder="مثلا 0.1">
-      <div class="row"><button class="btn" onclick="doPlayerBonus()">ارسال بونوس به بازیکنان</button></div>
-      <p class="mut" id="pbBonusMsg"></p>
-    </div>
-    <div class="card">
-      <h2>صفر کردن موجودی همه</h2>
-      <p class="mut">موجودی TON تمام حساب‌های کاربران صفر می‌شود. حساب‌ها و سوابق باقی می‌مانند.</p>
-      <div class="row"><button class="btn" style="background:#b42318" onclick="zeroAllBalances()">صفر کردن همه موجودی‌ها</button></div>
-      <p class="mut" id="zeroAllMsg"></p>
-    </div>
-    <div class="card">
-      <h2>کسر همگانی موجودی</h2>
-      <label for="deductAllAmt">مقدار TON کسرشده از موجودی هر کاربر</label>
-      <input id="deductAllAmt" type="number" min="0.000000001" step="0.01" placeholder="مثلا 0.1">
-      <p class="mut">موجودی هیچ کاربری منفی نمی‌شود؛ اگر کمتر از مبلغ باشد تا صفر کاهش می‌یابد.</p>
-      <div class="row"><button class="btn" style="background:#b7791f" onclick="deductAllBalances()">کسر از همه کاربران</button></div>
-      <p class="mut" id="deductAllMsg"></p>
     </div>
     <div class="card">
       <h2>لیست کاربران (تا ۲۰۰ نفر)</h2>
@@ -160,10 +127,6 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-function backToHome(){
-  const api = (new URLSearchParams(location.search).get("api") || localStorage.getItem("esp_api") || "https://espalls-backend1-production.up.railway.app").replace(/\/$/,"");
-  location.href = "arena.html?api=" + encodeURIComponent(api) + "&v=arena-home-20261220-r2";
-}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const get = (k) => {
@@ -173,10 +136,9 @@ const get = (k) => {
     return "";
   }
 };
-const DEFAULT_API = "https://espalls-backend1-production.up.railway.app";
-let SRV = get("esp_api") || DEFAULT_API, SEC = get("esp_admin_sec"), D = null, wdOpen = true, month = "";
-$("srv").value = SRV;
-$("sec").value = SEC;
+let SRV = "", SEC = "", D = null, wdOpen = true, month = "";
+$("srv").value = get("esp_api");
+$("sec").value = get("esp_admin_sec");
 function toast(t) {
   const e = $("toast");
   e.textContent = t;
@@ -216,11 +178,8 @@ function enter() {
     } catch (e) {
     }
   }
-  SRV = (q || get("esp_api") || DEFAULT_API).replace(/\/$/, "");
-  SEC = get("esp_admin_sec");
-  $("srv").value = SRV;
-  $("sec").value = SEC;
-  if (!SRV || (!INIT && !SEC)) return;
+  SRV = (q || get("esp_api")).replace(/\/$/, "");
+  if (!INIT || !SRV) return;
   $("login").classList.add("hide");
   try {
     await load();
@@ -262,20 +221,16 @@ const dl = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
 const num = (n) => Number(n).toLocaleString("en", { maximumFractionDigits: 4 });
 function draw() {
   const c = D.config;
-  $("notes").innerHTML = D.notes.filter((n) => !n.read).map((n) => `<div class="note" dir="auto"> ${esc(n.text)}<div class="mut">${fmtD(n.at)}</div></div>`).join("") + (D.notes.some((n) => !n.read) ? '<button class="btn sm sec" onclick="readNotes()" style="margin-bottom:10px">خواندم</button>' : "");
+  $("notes").innerHTML = D.notes.filter((n) => !n.read).map((n) => `<div class="note" dir="auto">${esc(n.text)}<div class="mut">${fmtD(n.at)}</div></div>`).join("") + (D.notes.some((n) => !n.read) ? '<button class="btn sm sec" onclick="readNotes()" style="margin-bottom:10px">خواندم</button>' : "");
   if (!draw.f || document.activeElement.tagName !== "INPUT") {
     $("fee").value = c.commissionArena;
     $("bmin").value = c.arenaMinBet;
     $("bmax").value = c.arenaMaxBet;
     $("cd").value = c.countdownSec;
-    $("botAmount").value = c.botAmount ?? 0.01;
     $("wmin").value = c.withdrawMin;
     $("wmax").value = c.withdrawMax;
     draw.f = 1;
   }
-  const botOn = c.botEnabled !== false;
-  $("botState").innerHTML = botOn ? '<span class="pill ok">فعال</span>' : '<span class="pill bad">خاموش</span>';
-  $("botToggle").textContent = botOn ? "خاموش کردن ربات" : "روشن کردن ربات";
   wdOpen = c.withdrawOpen;
   $("wdState").innerHTML = wdOpen ? '<span class="pill ok">باز</span>' : '<span class="pill bad">بسته</span>';
   $("wdToggle").textContent = wdOpen ? "بستن برداشت" : "باز کردن برداشت";
@@ -284,13 +239,13 @@ function draw() {
   $("wdTable").innerHTML = "<tr><th>زمان</th><th>کاربر</th><th>مبلغ</th><th>آدرس</th><th>وضعیت</th><th></th></tr>" + D.withdraws.map((w) => {
     const s = st[w.status] || [w.status, "warn"];
     const acts = ["pending", "failed", "check"].includes(w.status) ? `<button class="btn sm sec" onclick="wdAct('${esc(w.id)}','retry')">تلاش مجدد</button> <button class="btn sm sec" onclick="wdAct('${esc(w.id)}','paid')">پرداخت دستی</button> <button class="btn sm red" onclick="wdAct('${esc(w.id)}','refund')">برگشت پول</button>` : "";
-    return `<tr><td>${fmtD(w.created)}</td><td class="l"> ${esc(w.userId)}</td><td>${num(w.amount)}</td><td class="l" title=" ${esc(w.toAddress)}">${esc(w.toAddress.slice(0, 6))}… ${esc(w.toAddress.slice(-4))}</td><td><span class="pill ${s[1]}"> ${s[0]}</span></td><td>${acts}</td></tr>`;
+    return `<tr><td>${fmtD(w.created)}</td><td class="l">${esc(w.userId)}</td><td>${num(w.amount)}</td><td class="l" title="${esc(w.toAddress)}">${esc(w.toAddress.slice(0, 6))}…${esc(w.toAddress.slice(-4))}</td><td><span class="pill ${s[1]}">${s[0]}</span></td><td>${acts}</td></tr>`;
   }).join("") || "<tr><td>درخواستی نیست</td></tr>";
   const L = D.leaderboard;
   $("lbMonth").textContent = L.month;
-  $("lbSel").innerHTML = [...new Set([L.month, ...L.months])].map((m) => `<option ${m === L.month ? "selected" : ""}> ${esc(m)}</option>`).join("");
-  $("lbTable").innerHTML = "<tr><th>رتبه</th><th>نام</th><th>آیدی</th><th>امتیاز</th><th>دور</th><th>مجموع شرط</th></tr>" + L.top.map((p) => `<tr><td class="medal"> ${["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</td><td>${esc(p.name)}</td><td class="l"> ${esc(p.uid)}</td><td>${num(p.pts)}</td><td> ${p.played}</td><td>${num(p.wagered)}</td></tr>`).join("") || "<tr><td>هنوز بازیکنی نیست</td></tr>";
-  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>ماه ${esc(r.month)}</b> ${r.top3.map((t) => `<div>${["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b> ${esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز ماهی تمام نشده. نتیجه بعد از پایان هر ماه خودکار اینجا می‌آید.</p>';
+  $("lbSel").innerHTML = [.../* @__PURE__ */ new Set([L.month, ...L.months])].map((m) => `<option ${m === L.month ? "selected" : ""}>${esc(m)}</option>`).join("");
+  $("lbTable").innerHTML = "<tr><th>رتبه</th><th>نام</th><th>آیدی</th><th>امتیاز</th><th>دور</th><th>مجموع شرط</th></tr>" + L.top.map((p) => `<tr><td class="medal">${["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</td><td>${esc(p.name)}</td><td class="l">${esc(p.uid)}</td><td>${num(p.pts)}</td><td>${p.played}</td><td>${num(p.wagered)}</td></tr>`).join("") || "<tr><td>هنوز بازیکنی نیست</td></tr>";
+  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>ماه ${esc(r.month)}</b>${r.top3.map((t) => `<div>${["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b>${esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز ماهی تمام نشده. نتیجه بعد از پایان هر ماه خودکار اینجا می‌آید.</p>';
   const e = D.event;
   if (e) {
     const run = e.status === "running";
@@ -302,39 +257,20 @@ function draw() {
     $("evBar").max = e.lotteryMin;
     $("evBar").value = Math.min(e.qualified.length, e.lotteryMin);
     $("evDraw").disabled = !run;
-    $("evResult").innerHTML = e.result ? e.result.drawn ? `<div class="win">🎁 برندهٔ قرعه‌کشی: <b> ${esc(e.result.winner.name)}</b><div dir="ltr" class="mut">${esc(e.result.winner.uid)}</div><div> ${e.result.winner.rounds} دور · مجموع ${num(e.result.winner.wagered)} GRAM · از بین ${e.result.qualified} نفر</div></div>` : `<div class="note">فقط ${e.result.qualified} نفر واجد شرایط شدند (کمتر از ${e.lotteryMin}) — قرعه‌کشی انجام نشد.</div>` : "";
-    $("evTable").innerHTML = `<tr><th>#</th><th>نام</th><th>آیدی</th><th>مجموع مبلغ بازی</th><th>دور</th></tr>` + e.qualified.map((q, i) => `<tr ${e.result?.winner?.uid === q.uid ? ' style="background:rgba(46,232,120,.15)"' : ""}><td>${i + 1}</td><td> ${esc(q.name)}</td><td class="l">${esc(q.uid)}</td><td> ${num(q.wagered)}</td><td>${q.rounds}</td></tr>`).join("") || `<tr><td>هنوز کسی ${e.minRounds} دور بازی نکرده ( ${e.participants} نفر در حال بازی)</td></tr>`;
+    $("evResult").innerHTML = e.result ? e.result.drawn ? `<div class="win">🎁 برندهٔ قرعه‌کشی: <b>${esc(e.result.winner.name)}</b><div dir="ltr" class="mut">${esc(e.result.winner.uid)}</div><div>${e.result.winner.rounds} دور · مجموع ${num(e.result.winner.wagered)} GRAM · از بین ${e.result.qualified} نفر</div></div>` : `<div class="note">فقط ${e.result.qualified} نفر واجد شرایط شدند (کمتر از ${e.lotteryMin}) — قرعه‌کشی انجام نشد.</div>` : "";
+    $("evTable").innerHTML = `<tr><th>#</th><th>نام</th><th>آیدی</th><th>مجموع مبلغ بازی</th><th>دور</th></tr>` + e.qualified.map((q, i) => `<tr${e.result?.winner?.uid === q.uid ? ' style="background:rgba(46,232,120,.15)"' : ""}><td>${i + 1}</td><td>${esc(q.name)}</td><td class="l">${esc(q.uid)}</td><td>${num(q.wagered)}</td><td>${q.rounds}</td></tr>`).join("") || `<tr><td>هنوز کسی ${e.minRounds} دور بازی نکرده (${e.participants} نفر در حال بازی)</td></tr>`;
   }
-  $("evHist").innerHTML = "<tr><th>شمارهٔ ایونت</th><th>پایان</th><th>واجد شرایط</th><th>برنده</th></tr>" + D.eventHistory.map((h) => `<tr><td> ${h.id}</td><td>${fmtD(h.endedAt)}</td><td> ${h.qualified}</td><td>${h.result?.winner ? esc(h.result.winner.name) : "—"}</td></tr>`).join("") || "";
+  $("evHist").innerHTML = "<tr><th>شمارهٔ ایونت</th><th>پایان</th><th>واجد شرایط</th><th>برنده</th></tr>" + D.eventHistory.map((h) => `<tr><td>${h.id}</td><td>${fmtD(h.endedAt)}</td><td>${h.qualified}</td><td>${h.result?.winner ? esc(h.result.winner.name) : "—"}</td></tr>`).join("") || "";
 }
 async function saveCfg() {
   try {
-    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: + $("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: + $("cd").value, withdrawMin: +$("wmin").value, withdrawMax: + $("wmax").value, withdrawOpen: wdOpen });
+    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: +$("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: +$("cd").value, withdrawMin: +$("wmin").value, withdrawMax: +$("wmax").value, withdrawOpen: wdOpen });
     toast("ذخیره شد ✓");
     draw.f = 0;
     await load();
   } catch (e) {
     toast("خطا: " + e.message);
   }
-}
-async function saveBotCfg() {
-  const amount = Number($("botAmount").value);
-  if (!Number.isFinite(amount) || amount < 0.01) return toast("مبلغ شرط باید حداقل 0.01 TON باشد");
-  try {
-    await api("/api/admin/arena/settings", { botAmount: amount });
-    toast("مبلغ شرط ربات ذخیره شد ✓");
-    draw.f = 0;
-    await load();
-  } catch (e) { toast("خطا: " + e.message); }
-}
-async function toggleBot() {
-  try {
-    const enabled = D.config.botEnabled === false;
-    await api("/api/admin/arena/settings", { botEnabled: enabled });
-    toast(enabled ? "شرط‌گذاری ربات فعال شد" : "شرط‌گذاری ربات خاموش شد");
-    draw.f = 0;
-    await load();
-  } catch (e) { toast("خطا: " + e.message); }
 }
 async function toggleWd() {
   try {
@@ -421,54 +357,13 @@ async function doBonus() {
     toast(e.message);
   }
 }
-async function doPlayerBonus() {
-  const amount = Number($("pbamt").value);
-  if (!(amount > 0)) return toast("مبلغ بونوس باید بزرگ‌تر از صفر باشد");
-  if (!confirm("بونوس " + amount + " فقط به کاربرانی که حداقل یک راند بازی کرده‌اند اضافه شود؟")) return;
-  try {
-    const r = await api("/api/admin/bonus/players", { amount });
-    $("pbBonusMsg").textContent = "بونوس " + amount + " به " + r.users + " بازیکن اضافه شد";
-    toast("بونوس بازیکنان ارسال شد");
-    loadUsers();
-  } catch (e) {
-    $("pbBonusMsg").textContent = e.message;
-    toast(e.message);
-  }
-}
-async function zeroAllBalances() {
-  if (!confirm("هشدار: موجودی TON تمام کاربران صفر می‌شود. این عملیات را تأیید می‌کنی؟")) return;
-  if (prompt("برای تأیید نهایی عبارت ZERO را وارد کن:") !== "ZERO") return toast("عملیات لغو شد");
-  try {
-    const r = await api("/api/admin/balances/zero-all", {});
-    $("zeroAllMsg").textContent = "موجودی " + r.users + " حساب صفر شد؛ نسخه پشتیبان: " + r.snapshot;
-    toast("موجودی همه کاربران صفر شد");
-    loadUsers();
-  } catch (e) {
-    $("zeroAllMsg").textContent = e.message;
-    toast(e.message);
-  }
-}
-async function deductAllBalances() {
-  const amount = Number($("deductAllAmt").value);
-  if (!(amount > 0)) return toast("مبلغ کسر باید بزرگ‌تر از صفر باشد");
-  if (!confirm("از موجودی هر کاربر تا سقف " + amount + " TON کسر شود؟ موجودی منفی نمی‌شود.")) return;
-  try {
-    const r = await api("/api/admin/balances/deduct-all", { amount });
-    $("deductAllMsg").textContent = amount + " TON از " + r.users + " حساب کسر شد؛ مقدار واقعی کسرشده: " + r.deducted + " TON";
-    toast("کسر همگانی انجام شد");
-    loadUsers();
-  } catch (e) {
-    $("deductAllMsg").textContent = e.message;
-    toast(e.message);
-  }
-}
 async function loadUsers() {
   try {
     const d = await api("/api/admin/users");
     $("userTable").innerHTML = "<tr><th>کاربر</th><th>آیدی</th><th>موجودی</th><th>کد واریز</th></tr>" +
-      (d.items || []).map(u => `<tr><td class="l">${esc(u.name)}</td><td class="l"> ${esc(u.userId)}</td><td>${num(u.balance)}</td><td> ${esc(u.depositCode||"—")}</td></tr>`).join("");
+      (d.items || []).map(u => `<tr><td class="l">${esc(u.name)}</td><td class="l">${esc(u.userId)}</td><td>${num(u.balance)}</td><td>${esc(u.depositCode||"—")}</td></tr>`).join("");
     $("unTable").innerHTML = "<tr><th>زمان</th><th>مبلغ</th><th>از</th><th>کامنت</th></tr>" +
-      ((d.unmatched || []).map(x => `<tr><td>${fmtD(x.at)}</td><td> ${num(x.ton)}</td><td class="l">${esc(String(x.from||"").slice(0,14))}…</td><td class="l"> ${esc(x.comment||"")}</td></tr>`).join("") || "<tr><td colspan=4>خالی</td></tr>");
+      ((d.unmatched || []).map(x => `<tr><td>${fmtD(x.at)}</td><td>${num(x.ton)}</td><td class="l">${esc(String(x.from||"").slice(0,14))}…</td><td class="l">${esc(x.comment||"")}</td></tr>`).join("") || "<tr><td colspan=4>خالی</td></tr>");
   } catch (e) {
     toast(e.message);
   }
