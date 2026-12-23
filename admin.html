@@ -357,6 +357,72 @@ async function doBonus() {
     toast(e.message);
   }
 }
+async function toggleBot() {
+  try {
+    await api("/api/admin/config", { botEnabled: !botOn, botAmount: +($("botAmt") && $("botAmt").value) || 0.01 });
+    toast(botOn ? "ربات خاموش شد" : "ربات روشن شد");
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function doBonusPlayers() {
+  const amount = Number($("bpamt").value);
+  if (!(amount > 0)) return toast("مبلغ را درست وارد کن");
+  if (!confirm("بونوس " + amount + " فقط به بازیکنانی که حداقل ۱ راند بازی کرده‌اند؟")) return;
+  try {
+    const r = await api("/api/admin/bonus-players", { amount });
+    $("bonusPlayersMsg").textContent = "بونوس به " + r.users + " بازیکن اضافه شد";
+    toast("انجام شد");
+    loadUsers();
+  } catch (e) {
+    $("bonusPlayersMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
+async function doDebitAll() {
+  const amount = Number($("damt").value);
+  if (!(amount > 0)) return toast("مبلغ را درست وارد کن");
+  if (!confirm("از موجودی همه " + amount + " کم شود؟")) return;
+  try {
+    const r = await api("/api/admin/debit-all", { amount });
+    $("debitMsg").textContent = "از " + r.users + " کاربر کسر شد";
+    toast("کسر همگانی انجام شد");
+    loadUsers();
+  } catch (e) {
+    $("debitMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
+async function doZeroAll() {
+  if (!confirm("همه موجودی‌ها صفر شوند؟")) return;
+  if (!confirm("مطمئنی؟ این کار برگشت ندارد.")) return;
+  try {
+    const r = await api("/api/admin/zero-all", {});
+    $("zeroMsg").textContent = r.users + " کاربر صفر شد";
+    toast("صفر شد");
+    loadUsers();
+  } catch (e) {
+    $("zeroMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
+async function doWipeDb() {
+  if (!confirm("کل دیتابیس پاک شود؟")) return;
+  if (!confirm("آخرین هشدار: همه داده‌ها حذف می‌شوند.")) return;
+  const code = prompt("برای تأیید بنویس: WIPE");
+  if (code !== "WIPE") return toast("لغو شد");
+  try {
+    await api("/api/admin/wipe-db", { confirm: "WIPE" });
+    $("wipeMsg").textContent = "دیتابیس پاک شد";
+    toast("دیتابیس حذف شد");
+    await load();
+    loadUsers();
+  } catch (e) {
+    $("wipeMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
 async function loadUsers() {
   try {
     const d = await api("/api/admin/users");
