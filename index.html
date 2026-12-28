@@ -73,6 +73,14 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .page{display:none;padding-bottom:12px}.page.on{display:block}
 .toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#1a1c24;border:1px solid #2a2d3a;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:100;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1}
+
+.ban-screen{position:fixed;inset:0;z-index:9999;background:#0c0d12;display:flex;align-items:center;justify-content:center;padding:24px}
+.ban-card{max-width:340px;width:100%;background:#1a1012;border:1px solid #ff3b3f;border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 0 40px rgba(255,59,63,.25)}
+.ban-card h2{color:#ff3b3f;font-size:20px;font-weight:800;margin-bottom:12px}
+.ban-card p{color:#f1b0b2;font-size:14px;line-height:1.55;margin:8px 0}
+.ban-card .sub{color:#9a7a7c;font-size:12px;margin-top:14px}
+.ban-card a{color:#5b9dff;text-decoration:underline}
+
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:90;backdrop-filter:blur(6px)}
 .overlay.show{display:flex}
 .wcard{background:#1a1c24;border:1px solid #2a2d3a;border-radius:20px;padding:24px;width:280px;text-align:center}
@@ -158,7 +166,17 @@ html,body,.au-bg{background:#0a0b1c}
 </style>
 </head>
 <body>
-<div class="app">
+
+<div id="banScreen" class="ban-screen" style="display:none">
+  <div class="ban-card">
+    <h2>Account Banned</h2>
+    <p id="banMsgText">Your account has been banned from Espalls Arena.</p>
+    <p class="sub">If you believe this is a mistake, please contact Support via PM.</p>
+    <p class="sub" id="banSupportWrap" style="margin-top:10px"><a id="banSupportLink" href="https://t.me/" target="_blank" rel="noopener">Contact Support</a></p>
+  </div>
+</div>
+
+<div class="app" id="mainApp">
   <div class="toast" id="toast"></div>
   <div class="page on" id="p-arena"><div id="arenaRoot"></div></div>
 
@@ -427,9 +445,26 @@ async function loadWd() {
   el.innerHTML = d.items.map((w) => `<div class="row"><span>−${Number(w.amount).toFixed(2)}</span><b>${WD_TXT[w.status] || w.status}</b></div>`).join("");
 }
 let lastSrv = null;
+function showBanScreen(d) {
+  const sc = $("banScreen");
+  const app = $("mainApp") || document.querySelector(".app");
+  if (sc) sc.style.display = "flex";
+  if (app) app.style.display = "none";
+  const nav = document.querySelector("nav.nav");
+  if (nav) nav.style.display = "none";
+  const msg = $("banMsgText");
+  if (msg) msg.textContent = d && d.banReason ? ("Your account has been banned. Reason: " + d.banReason) : "Your account has been banned from Espalls Arena.";
+  const link = $("banSupportLink");
+  if (link && d && d.supportUrl) link.href = d.supportUrl;
+}
 async function syncMe() {
   const d = await api("/api/me");
-  if (!d || d.balance == null) return;
+  if (!d) return;
+  if (d.banned) {
+    showBanScreen(d);
+    return;
+  }
+  if (d.balance == null) return;
   if (d.admin) { const al = $("adminLink"); if (al) al.style.display = "block"; }
   if (d.withdraw) {
     const w = d.withdraw, i = $("wdInfo");
