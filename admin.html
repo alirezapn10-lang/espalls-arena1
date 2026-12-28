@@ -52,6 +52,13 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
 
 <div id="app" class="hide">
   <div id="notes"></div>
+  <div class="card" id="treCard">
+    <h2>نقدینگی ولت / موجودی کاربران</h2>
+    <div class="row" style="justify-content:space-between"><span class="mut">موجودی واقعی ولت</span><b id="treOn">—</b></div>
+    <div class="row" style="justify-content:space-between"><span class="mut">جمع موجودی کاربران</span><b id="treUsers">—</b></div>
+    <div class="row" style="justify-content:space-between"><span class="mut">اختلاف (ولت − کاربران)</span><b id="treDiff">—</b></div>
+    <p class="mut" id="treNote" style="margin-top:8px"></p>
+  </div>
   <div class="tabs" role="tablist">
     <button class="on" data-t="set">تنظیمات</button><button data-t="wd">برداشت‌ها</button><button data-t="users">کاربران</button><button data-t="lb">لیدربرد</button><button data-t="ev">ایونت</button>
   </div>
@@ -277,6 +284,24 @@ const fmtD = (t) => new Date(t).toLocaleString("fa-IR");
 const dl = (t) => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
 const num = (n) => Number(n).toLocaleString("en", { maximumFractionDigits: 4 });
 function draw() {
+  if (D && D.treasury) {
+    const t = D.treasury;
+    const on = t.onChainTon;
+    const users = t.totalUserBalances;
+    const diff = t.difference;
+    if ($("treOn")) $("treOn").textContent = on == null ? "—" : (Number(on).toFixed(4) + " TON");
+    if ($("treUsers")) $("treUsers").textContent = Number(users || 0).toFixed(4) + " GRAM";
+    if ($("treDiff")) {
+      $("treDiff").textContent = diff == null ? "—" : (Number(diff).toFixed(4) + " TON");
+      $("treDiff").style.color = diff == null ? "" : (diff >= 0 ? "var(--ok)" : "var(--bad)");
+    }
+    if ($("treNote")) {
+      if (diff == null) $("treNote").textContent = "نتونست موجودی ولت رو از TonAPI بخونه";
+      else if (diff < 0) $("treNote").textContent = "⚠️ کسری نقدینگی: جمع موجودی کاربران از ولت بیشتر است";
+      else $("treNote").textContent = "✅ ولت حداقل به اندازه موجودی کاربران موجودی دارد";
+    }
+  }
+
   const c = D.config;
   $("notes").innerHTML = D.notes.filter((n) => !n.read).map((n) => `<div class="note" dir="auto">${esc(n.text)}<div class="mut">${fmtD(n.at)}</div></div>`).join("") + (D.notes.some((n) => !n.read) ? '<button class="btn sm sec" onclick="readNotes()" style="margin-bottom:10px">خواندم</button>' : "");
   if (!draw.f || document.activeElement.tagName !== "INPUT") {
