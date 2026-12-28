@@ -37,7 +37,10 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
 </style>
 </head>
 <body>
-<h1>پنل ادمین Espalls</h1>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+  <h1 style="margin:0">پنل ادمین Espalls</h1>
+  <a id="backArena" href="index.html" class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center;height:40px;padding:0 14px">← بازگشت به آرنا</a>
+</div>
 
 <div class="card" id="login">
   <h2>ورود</h2>
@@ -122,6 +125,19 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <p class="mut" style="color:#f66">کاربران، موجودی‌ها، تاریخچه و همه داده‌ها حذف می‌شوند. برگشت‌ناپذیر است.</p>
       <div class="row"><button class="btn sec" type="button" onclick="doWipeDb()">حذف کامل دیتابیس</button></div>
       <p class="mut" id="wipeMsg"></p>
+    </div>
+    
+    <div class="card">
+      <h2>بن / آن‌بن کاربر</h2>
+      <label for="banUid">آیدی کاربر (مثلا tg_123456)</label>
+      <input id="banUid" placeholder="tg_123456789">
+      <label for="banReason">دلیل بن (اختیاری)</label>
+      <input id="banReason" placeholder="Violation of community rules">
+      <div class="row">
+        <button class="btn red" type="button" onclick="doBan(true)">بن کردن</button>
+        <button class="btn sec" type="button" onclick="doBan(false)">آن‌بن کردن</button>
+      </div>
+      <p class="mut" id="banMsg"></p>
     </div>
     <div class="card">
       <h2>لیست کاربران (تا ۲۰۰ نفر)</h2>
@@ -222,7 +238,14 @@ function enter() {
     $("login").classList.remove("hide");
   }
 })();
+function setBackLink() {
+  const a = $("backArena");
+  if (!a) return;
+  const api = (SRV || get("esp_api") || "").replace(/\/$/, "");
+  a.href = api ? ("index.html?api=" + encodeURIComponent(api)) : "index.html";
+}
 async function login() {
+  setBackLink();
   SRV = $("srv").value.trim().replace(/\/$/, "");
   SEC = $("sec").value;
   try {
@@ -461,13 +484,44 @@ async function doWipeDb() {
     toast(e.message);
   }
 }
+async function doBan(ban) {
+  const userId = ($("banUid").value || "").trim();
+  const reason = ($("banReason").value || "").trim() || "Violation of community rules";
+  if (!userId) return toast("آیدی کاربر را وارد کنید");
+  try {
+    $("banMsg").textContent = "در حال انجام…";
+    const r = await api("/api/admin/ban", { userId, ban, reason });
+    $("banMsg").textContent = ban ? ("بن شد: " + userId) : ("آن‌بن شد: " + userId);
+    toast($("banMsg").textContent);
+    loadUsers();
+  } catch (e) {
+    $("banMsg").textContent = e.message;
+    toast(e.message);
+  }
+}
 async function loadUsers() {
   try {
     const d = await api("/api/admin/users");
-    $("userTable").innerHTML = "<tr><th>کاربر</th><th>آیدی</th><th>موجودی</th><th>کد واریز</th></tr>" +
-      (d.items || []).map(u => `<tr><td class="l">${esc(u.name)}</td><td class="l">${esc(u.userId)}</td><td>${num(u.balance)}</td><td>${esc(u.depositCode||"—")}</td></tr>`).join("");
+    $("userTable").innerHTML = "<tr><th>کاربر</th><th>آیدی</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr>" +
+      (d.items || []).map(u => {
+        const banned = !!u.banned;
+        const st = banned ? '<span class="pill bad">بن</span>' : '<span class="pill ok">فعال</span>';
+        const btn = banned
+          ? `<button class="btn sm sec" type="button" onclick="quickBan('${esc(u.userId)}', false)">آن‌بن</button>`
+          : `<button class="btn sm red" type="button" onclick="quickBan('${esc(u.userId)}', true)">بن</button>`;
+        return `<tr><td class="l">${esc(u.name)}</td><td class="l">${esc(u.userId)}</td><td>${num(u.balance)}</td><td>${st}</td><td>${btn}</td></tr>`;
+      }).join("");
     $("unTable").innerHTML = "<tr><th>زمان</th><th>مبلغ</th><th>از</th><th>کامنت</th></tr>" +
       ((d.unmatched || []).map(x => `<tr><td>${fmtD(x.at)}</td><td>${num(x.ton)}</td><td class="l">${esc(String(x.from||"").slice(0,14))}…</td><td class="l">${esc(x.comment||"")}</td></tr>`).join("") || "<tr><td colspan=4>خالی</td></tr>");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function quickBan(userId, ban) {
+  try {
+    await api("/api/admin/ban", { userId, ban, reason: "Violation of community rules" });
+    toast((ban ? "بن شد: " : "آن‌بن شد: ") + userId);
+    loadUsers();
   } catch (e) {
     toast(e.message);
   }
