@@ -511,8 +511,22 @@ async function loadUsers() {
           : `<button class="btn sm red" type="button" onclick="quickBan('${esc(u.userId)}', true)">بن</button>`;
         return `<tr><td class="l">${esc(u.name)}</td><td class="l">${esc(u.userId)}</td><td>${num(u.balance)}</td><td>${st}</td><td>${btn}</td></tr>`;
       }).join("");
-    $("unTable").innerHTML = "<tr><th>زمان</th><th>مبلغ</th><th>از</th><th>کامنت</th></tr>" +
-      ((d.unmatched || []).map(x => `<tr><td>${fmtD(x.at)}</td><td>${num(x.ton)}</td><td class="l">${esc(String(x.from||"").slice(0,14))}…</td><td class="l">${esc(x.comment||"")}</td></tr>`).join("") || "<tr><td colspan=4>خالی</td></tr>");
+    $("unTable").innerHTML = "<tr><th>زمان</th><th>مبلغ</th><th>از</th><th>کامنت</th><th>عملیات</th></tr>" +
+      ((d.unmatched || []).map(x => {
+        const h = esc(x.hash||"");
+        return `<tr><td>${fmtD(x.at)}</td><td>${num(x.ton)}</td><td class="l">${esc(String(x.from||"").slice(0,18))}…</td><td class="l">${esc(x.comment||"—")}</td><td><button class="btn sm" type="button" onclick="creditUnmatched('${h}')">تطبیق</button></td></tr>`;
+      }).join("") || "<tr><td colspan=5>خالی</td></tr>");
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function creditUnmatched(hash) {
+  const userId = prompt("آیدی کاربر برای این واریز (مثلا tg_123):");
+  if (!userId) return;
+  try {
+    await api("/api/admin/unmatched/credit", { hash, userId: userId.trim() });
+    toast("تطبیق شد");
+    loadUsers();
   } catch (e) {
     toast(e.message);
   }
