@@ -90,6 +90,16 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
       <div class="grid"><div><label for="wmin">حداقل برداشت</label><input id="wmin" type="number" min="0.01" step="0.1"></div><div><label for="wmax">حداکثر برداشت (هر درخواست)</label><input id="wmax" type="number" min="0.01" step="1"></div></div>
       <p class="mut" id="wdNote" style="margin-top:8px"></p>
     </div>
+    <div class="card">
+      <h2>لیدربرد</h2>
+      <label for="lbDays">طول هر دوره (روز) — مثلاً ۷ یا ۳۰</label>
+      <input id="lbDays" type="number" min="1" max="365" step="1" placeholder="30">
+      <p class="mut" id="lbPeriodNote" style="margin-top:8px"></p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sec" type="button" onclick="rotateLb()">بستن دوره فعلی و شروع دوره جدید</button>
+      </div>
+      <p class="mut" style="margin-top:8px">با ذخیره تنظیمات فقط تعداد روز عوض می‌شود. برای ریست فوری امتیازها دکمه بالا را بزن.</p>
+    </div>
     <button class="btn" style="width:100%" onclick="saveCfg()">ذخیره تنظیمات</button>
   </section>
 
@@ -165,7 +175,7 @@ progress{width:100%;height:10px;accent-color:#27b4ff}
 
   <section id="t-lb" class="hide">
     <div class="card"><h2>نتیجهٔ لیدربردهای تمام‌شده (۳ نفر برتر)</h2><div id="lbRes"></div></div>
-    <div class="card"><h2>لیدربرد ماه <span id="lbMonth"></span> — تا نفر ۱۰۰</h2>
+    <div class="card"><h2>لیدربرد دوره <span id="lbMonth"></span> — تا نفر ۱۰۰</h2>
       <select id="lbSel" onchange="load(this.value)" style="margin-bottom:8px"></select>
       <div class="tw"><table id="lbTable"></table></div></div>
   </section>
@@ -318,6 +328,12 @@ function draw() {
     $("cd").value = c.countdownSec;
     $("wmin").value = c.withdrawMin;
     $("wmax").value = c.withdrawMax;
+    if ($("lbDays")) $("lbDays").value = c.lbDays || 30;
+    if ($("lbPeriodNote") && c.lbCurrent) {
+      const p = c.lbCurrent;
+      const left = Math.max(0, (p.endsAt - D.now) / 864e5);
+      $("lbPeriodNote").textContent = "دوره فعلی: " + (p.label || p.id) + " — حدود " + left.toFixed(1) + " روز مانده";
+    }
     draw.f = 1;
   }
   wdOpen = c.withdrawOpen;
@@ -335,10 +351,14 @@ function draw() {
     return `<tr><td>${fmtD(w.created)}</td><td class="l">${esc(w.userId)}</td><td>${num(w.amount)}</td><td class="l" title="${esc(w.toAddress)}">${esc(w.toAddress.slice(0, 6))}…${esc(w.toAddress.slice(-4))}</td><td><span class="pill ${s[1]}">${s[0]}</span></td><td>${acts}</td></tr>`;
   }).join("") || "<tr><td>درخواستی نیست</td></tr>";
   const L = D.leaderboard;
-  $("lbMonth").textContent = L.month;
-  $("lbSel").innerHTML = [.../* @__PURE__ */ new Set([L.month, ...L.months])].map((m) => `<option ${m === L.month ? "selected" : ""}>${esc(m)}</option>`).join("");
+  $("lbMonth").textContent = (L.period && L.period.label) || L.month;
+  const periodId = L.periodId || L.month;
+  $("lbSel").innerHTML = [...new Set([periodId, ...(L.months || [])])].map((m) => {
+    const label = m === periodId ? ((L.period && L.period.label) || m) : m;
+    return `<option value="${esc(m)}" ${m === periodId ? "selected" : ""}>${esc(label)}</option>`;
+  }).join("");
   $("lbTable").innerHTML = "<tr><th>رتبه</th><th>نام</th><th>آیدی</th><th>امتیاز</th><th>دور</th><th>مجموع شرط</th></tr>" + L.top.map((p) => `<tr><td class="medal">${["🥇", "🥈", "🥉"][p.rank - 1] || p.rank}</td><td>${esc(p.name)}</td><td class="l">${esc(p.uid)}</td><td>${num(p.pts)}</td><td>${p.played}</td><td>${num(p.wagered)}</td></tr>`).join("") || "<tr><td>هنوز بازیکنی نیست</td></tr>";
-  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>ماه ${esc(r.month)}</b>${r.top3.map((t) => `<div>${["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b>${esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز ماهی تمام نشده. نتیجه بعد از پایان هر ماه خودکار اینجا می‌آید.</p>';
+  $("lbRes").innerHTML = D.leaderboardResults.map((r) => `<div class="win" style="background:var(--card2);border-color:var(--line)"><b>${esc(r.label || r.month)}</b>${(r.top3||[]).map((t) => `<div>${["🥇 نفر اول", "🥈 نفر دوم", "🥉 نفر سوم"][t.rank - 1]}: <b>${esc(t.name)}</b> <span class="mut" dir="ltr">${esc(t.uid)}</span> — ${num(t.pts)} امتیاز، ${t.played} دور</div>`).join("") || '<div class="mut">بدون بازیکن</div>'}</div>`).join("") || '<p class="mut">هنوز دوره‌ای تمام نشده. بعد از پایان هر دوره نتیجه اینجا می‌آید.</p>';
   const e = D.event;
   if (e) {
     const run = e.status === "running";
@@ -357,8 +377,20 @@ function draw() {
 }
 async function saveCfg() {
   try {
-    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: +$("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: +$("cd").value, withdrawMin: +$("wmin").value, withdrawMax: +$("wmax").value, withdrawOpen: wdOpen, botEnabled: botOn, botAmount: +$("botAmt").value });
+    await api("/api/admin/config", { commissionArena: +$("fee").value, arenaMinBet: +$("bmin").value, arenaMaxBet: +$("bmax").value, countdownSec: +$("cd").value, withdrawMin: +$("wmin").value, withdrawMax: +$("wmax").value, withdrawOpen: wdOpen, botEnabled: botOn, botAmount: +$("botAmt").value, lbDays: +$("lbDays").value });
     toast("ذخیره شد ✓");
+    draw.f = 0;
+    await load();
+  } catch (e) {
+    toast("خطا: " + e.message);
+  }
+}
+async function rotateLb() {
+  if (!confirm("دوره فعلی لیدربرد بسته و یک دوره جدید شروع شود؟ امتیازها از صفر محاسبه می‌شوند.")) return;
+  try {
+    const days = +$("lbDays").value || undefined;
+    await api("/api/admin/leaderboard/rotate", { days });
+    toast("دوره جدید شروع شد ✓");
     draw.f = 0;
     await load();
   } catch (e) {
